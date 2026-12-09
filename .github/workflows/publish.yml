@@ -27,6 +27,23 @@ jobs:
           github-token: ${{ github.token }}
           run-id: 48414143885
 
+      - name: Show the public workflow identity sent to npm
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+          url.searchParams.set("audience", "npm:registry.npmjs.org");
+          const response = await fetch(url, {
+            headers: { Authorization: "Bearer " + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN },
+          });
+          if (!response.ok) throw new Error("GitHub identity request returned " + response.status);
+          const { value } = await response.json();
+          const claims = JSON.parse(Buffer.from(value.split(".")[1], "base64url"));
+          for (const field of ["repository", "workflow_ref", "job_workflow_ref", "sub", "environment", "event_name"]) {
+            console.log(field + "=" + (claims[field] ?? "<unset>"));
+          }
+          NODE
+
       - name: Publish the verified tarball
         shell: bash
         run: |
