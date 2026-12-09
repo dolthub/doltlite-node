@@ -103,15 +103,22 @@ function fetchCli(cb) {
   if (fs.existsSync(binPath)) return cb()
   fs.mkdirSync(prebuildDir, { recursive: true })
 
-  const url = `https://github.com/dolthub/doltlite/releases/download/v${version}/doltlite-tools-${meta.upstream}-${version}.zip`
-  const zipPath = path.join(__dirname, `../doltlite-tools-${meta.upstream}-${version}.zip`)
+  const archiveDir = `doltlite-tools-${meta.upstream}-${version}`
+  const url = `https://github.com/dolthub/doltlite/releases/download/v${version}/${archiveDir}.zip`
+  const zipPath = path.join(root, `${archiveDir}.zip`)
   console.log(`Downloading doltlite CLI v${version} for ${key}...`)
   download(url, zipPath, (err) => {
     if (err) return cb(new Error(`Failed to download CLI: ${err.message}`))
     try {
-      execFileSync("unzip", ["-jo", path.basename(zipPath), `*/${meta.cli}`, "-d", `prebuilds/${key}`], { cwd: root, stdio: "inherit" })
+      if (process.platform === "win32") {
+        const tar = process.env.SystemRoot ? path.join(process.env.SystemRoot, "System32", "tar.exe") : "tar.exe"
+        execFileSync(tar, ["-xf", zipPath, "-C", prebuildDir, "--strip-components", "1", `${archiveDir}/${meta.cli}`],
+          { stdio: "inherit" })
+      } else {
+        execFileSync("unzip", ["-jo", zipPath, `*/${meta.cli}`, "-d", prebuildDir], { stdio: "inherit" })
+        fs.chmodSync(binPath, 0o755)
+      }
       fs.unlinkSync(zipPath)
-      if (process.platform !== "win32") fs.chmodSync(binPath, 0o755)
       cb()
     } catch (e) {
       cb(new Error(`Failed to extract CLI: ${e.message}`))
