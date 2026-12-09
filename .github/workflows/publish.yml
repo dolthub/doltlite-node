@@ -36,7 +36,7 @@ jobs:
           expected=$(node -e 'console.log("sha512-"+require("node:crypto").createHash("sha512").update(require("node:fs").readFileSync(process.argv[1])).digest("base64"))' "$tarball")
           published=$(npm view "$spec" dist.integrity --prefer-online 2>/dev/null || true)
           if [[ -z "$published" ]]; then
-            npm publish --access public "$tarball"
+            npm publish --loglevel verbose --access public "$tarball"
           else
             test "$published" = "$expected"
           fi
